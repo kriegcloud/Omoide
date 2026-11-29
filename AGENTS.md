@@ -131,7 +131,7 @@ table has no creation timestamp; `assigned_at` is the only time on it.
 Heavy implementation goes to Codex lanes, one per worktree branch:
 
 ```bash
-codex exec --model gpt-6-astra -c 'model_reasoning_effort="xhigh"' \
+codex exec --model gpt-6.2-astra -c 'model_reasoning_effort="xhigh"' \
   -s workspace-write --cd ../Omoide-ux "$(cat prompt.md)" </dev/null
 ```
 
