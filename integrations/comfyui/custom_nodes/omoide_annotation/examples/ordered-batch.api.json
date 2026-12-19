@@ -1,0 +1,66 @@
+{
+  "1": {
+    "class_type": "EmptyImage",
+    "inputs": {
+      "width": 256,
+      "height": 256,
+      "batch_size": 1,
+      "color": 2512762
+    },
+    "_meta": {
+      "title": "First · blue"
+    }
+  },
+  "2": {
+    "class_type": "EmptyImage",
+    "inputs": {
+      "width": 256,
+      "height": 256,
+      "batch_size": 1,
+      "color": 14986038
+    },
+    "_meta": {
+      "title": "Second · amber"
+    }
+  },
+  "3": {
+    "class_type": "ImageBatch",
+    "inputs": {
+      "image1": [
+        "1",
+        0
+      ],
+      "image2": [
+        "2",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Blue followed by amber"
+    }
+  },
+  "4": {
+    "class_type": "OmoideWDEva02LargeTaggerV3",
+    "inputs": {
+      "image": [
+        "3",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "One JSON string per image"
+    }
+  },
+  "5": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "4",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "List output · inspect both documents"
+    }
+  }
+}

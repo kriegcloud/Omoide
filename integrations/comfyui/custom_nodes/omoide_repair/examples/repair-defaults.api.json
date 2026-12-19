@@ -1,0 +1,48 @@
+{
+  "1": {
+    "class_type": "OmoideRepairParams",
+    "inputs": {
+      "params_json": "{\n  \"prompt\": \"   \",\n  \"seed\": -3\n}",
+      "default_prompt": "Restore the chipped edge of the blue tile."
+    },
+    "_meta": {
+      "title": "Whitespace instruction · negative seed"
+    }
+  },
+  "2": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "1",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Instruction · expect the tile description"
+    }
+  },
+  "3": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "1",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "Seed · expect 0"
+    }
+  },
+  "4": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "1",
+        2
+      ]
+    },
+    "_meta": {
+      "title": "Original JSON · unchanged"
+    }
+  }
+}

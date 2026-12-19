@@ -1,0 +1,660 @@
+{
+  "id": "c955ca69-5f52-5cb6-ba56-712bb4cc17f5",
+  "revision": 0,
+  "last_node_id": 10,
+  "last_link_id": 10,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "SolidMask",
+      "pos": [
+        70,
+        95
+      ],
+      "size": [
+        366,
+        184
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "value",
+          "type": "FLOAT",
+          "widget": {
+            "name": "value"
+          },
+          "link": null
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SolidMask"
+      },
+      "widgets_values": [
+        0.0,
+        320,
+        160
+      ],
+      "title": "Background · 320 × 160"
+    },
+    {
+      "id": 2,
+      "type": "SolidMask",
+      "pos": [
+        70,
+        375
+      ],
+      "size": [
+        366,
+        184
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "value",
+          "type": "FLOAT",
+          "widget": {
+            "name": "value"
+          },
+          "link": null
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [
+            2,
+            4
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SolidMask"
+      },
+      "widgets_values": [
+        1.0,
+        64,
+        80
+      ],
+      "title": "Two copies of a 64 × 80 mask"
+    },
+    {
+      "id": 3,
+      "type": "MaskComposite",
+      "pos": [
+        562,
+        204
+      ],
+      "size": [
+        366,
+        246
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "destination",
+          "type": "MASK",
+          "link": 1
+        },
+        {
+          "name": "source",
+          "type": "MASK",
+          "link": 2
+        },
+        {
+          "name": "x",
+          "type": "INT",
+          "widget": {
+            "name": "x"
+          },
+          "link": null
+        },
+        {
+          "name": "y",
+          "type": "INT",
+          "widget": {
+            "name": "y"
+          },
+          "link": null
+        },
+        {
+          "name": "operation",
+          "type": "COMBO",
+          "widget": {
+            "name": "operation"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MaskComposite"
+      },
+      "widgets_values": [
+        24,
+        40,
+        "add"
+      ],
+      "title": "Add rectangle at x = 24"
+    },
+    {
+      "id": 4,
+      "type": "MaskComposite",
+      "pos": [
+        1054,
+        274
+      ],
+      "size": [
+        366,
+        246
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "destination",
+          "type": "MASK",
+          "link": 3
+        },
+        {
+          "name": "source",
+          "type": "MASK",
+          "link": 4
+        },
+        {
+          "name": "x",
+          "type": "INT",
+          "widget": {
+            "name": "x"
+          },
+          "link": null
+        },
+        {
+          "name": "y",
+          "type": "INT",
+          "widget": {
+            "name": "y"
+          },
+          "link": null
+        },
+        {
+          "name": "operation",
+          "type": "COMBO",
+          "widget": {
+            "name": "operation"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [
+            5,
+            9
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MaskComposite"
+      },
+      "widgets_values": [
+        216,
+        40,
+        "add"
+      ],
+      "title": "Add rectangle at x = 216"
+    },
+    {
+      "id": 5,
+      "type": "MaskToSEGS",
+      "pos": [
+        1546,
+        259
+      ],
+      "size": [
+        366,
+        277
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "mask",
+          "type": "MASK",
+          "link": 5
+        },
+        {
+          "name": "combined",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "combined"
+          },
+          "link": null
+        },
+        {
+          "name": "crop_factor",
+          "type": "FLOAT",
+          "widget": {
+            "name": "crop_factor"
+          },
+          "link": null
+        },
+        {
+          "name": "bbox_fill",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "bbox_fill"
+          },
+          "link": null
+        },
+        {
+          "name": "drop_size",
+          "type": "INT",
+          "widget": {
+            "name": "drop_size"
+          },
+          "link": null
+        },
+        {
+          "name": "contour_fill",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "contour_fill"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "SEGS",
+          "type": "SEGS",
+          "links": [
+            6
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MaskToSEGS"
+      },
+      "widgets_values": [
+        false,
+        1.0,
+        false,
+        4,
+        false
+      ],
+      "title": "Separate the two islands"
+    },
+    {
+      "id": 6,
+      "type": "OmoideSegsOutsideBox",
+      "pos": [
+        2038,
+        258
+      ],
+      "size": [
+        407,
+        326
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "segs",
+          "type": "SEGS",
+          "link": 6
+        },
+        {
+          "name": "params_json",
+          "type": "STRING",
+          "widget": {
+            "name": "params_json"
+          },
+          "link": null
+        },
+        {
+          "name": "margin",
+          "type": "INT",
+          "widget": {
+            "name": "margin"
+          },
+          "link": null
+        },
+        {
+          "name": "keep_inside",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "keep_inside"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "segs",
+          "type": "SEGS",
+          "links": [],
+          "slot_index": 0
+        },
+        {
+          "name": "kept",
+          "type": "INT",
+          "links": [
+            7
+          ],
+          "slot_index": 1
+        },
+        {
+          "name": "dropped",
+          "type": "INT",
+          "links": [
+            8
+          ],
+          "slot_index": 2
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "OmoideSegsOutsideBox"
+      },
+      "widgets_values": [
+        "{\n  \"subject_box\": {\n    \"x\": 40,\n    \"y\": 64,\n    \"width\": 28,\n    \"height\": 24\n  }\n}",
+        8,
+        false
+      ],
+      "title": "Protect the left island · 8 px margin"
+    },
+    {
+      "id": 7,
+      "type": "PreviewAny",
+      "pos": [
+        2571,
+        258
+      ],
+      "size": [
+        366,
+        412
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "title": "Kept outside · expect 1"
+    },
+    {
+      "id": 8,
+      "type": "PreviewAny",
+      "pos": [
+        2571,
+        766
+      ],
+      "size": [
+        366,
+        412
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 8
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "title": "Dropped inside · expect 1"
+    },
+    {
+      "id": 9,
+      "type": "MaskToImage",
+      "pos": [
+        1546,
+        632
+      ],
+      "size": [
+        366,
+        154
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "mask",
+          "type": "MASK",
+          "link": 9
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            10
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MaskToImage"
+      },
+      "widgets_values": [],
+      "title": "View both islands"
+    },
+    {
+      "id": 10,
+      "type": "PreviewImage",
+      "pos": [
+        2038,
+        680
+      ],
+      "size": [
+        366,
+        412
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 10
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": [],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PreviewImage"
+      },
+      "widgets_values": [],
+      "title": "Source mask only"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      3,
+      0,
+      "MASK"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      1,
+      "MASK"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "MASK"
+    ],
+    [
+      4,
+      2,
+      0,
+      4,
+      1,
+      "MASK"
+    ],
+    [
+      5,
+      4,
+      0,
+      5,
+      0,
+      "MASK"
+    ],
+    [
+      6,
+      5,
+      0,
+      6,
+      0,
+      "SEGS"
+    ],
+    [
+      7,
+      6,
+      1,
+      7,
+      0,
+      "*"
+    ],
+    [
+      8,
+      6,
+      2,
+      8,
+      0,
+      "*"
+    ],
+    [
+      9,
+      4,
+      0,
+      9,
+      0,
+      "MASK"
+    ],
+    [
+      10,
+      9,
+      0,
+      10,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

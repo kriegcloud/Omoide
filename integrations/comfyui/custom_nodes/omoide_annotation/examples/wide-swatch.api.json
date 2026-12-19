@@ -1,0 +1,50 @@
+{
+  "1": {
+    "class_type": "EmptyImage",
+    "inputs": {
+      "width": 448,
+      "height": 224,
+      "batch_size": 1,
+      "color": 2512762
+    },
+    "_meta": {
+      "title": "Blue rectangle · 448 × 224"
+    }
+  },
+  "2": {
+    "class_type": "OmoideWDEva02LargeTaggerV3",
+    "inputs": {
+      "image": [
+        "1",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "One annotation document"
+    }
+  },
+  "3": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "2",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "JSON · inspect the preprocessing fields"
+    }
+  },
+  "4": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "1",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Source control · 2 to 1"
+    }
+  }
+}

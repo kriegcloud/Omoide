@@ -1,0 +1,142 @@
+{
+  "1": {
+    "class_type": "SolidMask",
+    "inputs": {
+      "width": 320,
+      "height": 160,
+      "value": 0.0
+    },
+    "_meta": {
+      "title": "Background · 320 × 160"
+    }
+  },
+  "2": {
+    "class_type": "SolidMask",
+    "inputs": {
+      "width": 64,
+      "height": 80,
+      "value": 1.0
+    },
+    "_meta": {
+      "title": "Two copies of a 64 × 80 mask"
+    }
+  },
+  "3": {
+    "class_type": "MaskComposite",
+    "inputs": {
+      "destination": [
+        "1",
+        0
+      ],
+      "source": [
+        "2",
+        0
+      ],
+      "x": 24,
+      "y": 40,
+      "operation": "add"
+    },
+    "_meta": {
+      "title": "Add rectangle at x = 24"
+    }
+  },
+  "4": {
+    "class_type": "MaskComposite",
+    "inputs": {
+      "destination": [
+        "3",
+        0
+      ],
+      "source": [
+        "2",
+        0
+      ],
+      "x": 216,
+      "y": 40,
+      "operation": "add"
+    },
+    "_meta": {
+      "title": "Add rectangle at x = 216"
+    }
+  },
+  "5": {
+    "class_type": "MaskToSEGS",
+    "inputs": {
+      "mask": [
+        "4",
+        0
+      ],
+      "combined": false,
+      "crop_factor": 1.0,
+      "bbox_fill": false,
+      "drop_size": 4,
+      "contour_fill": false
+    },
+    "_meta": {
+      "title": "Separate the two islands"
+    }
+  },
+  "6": {
+    "class_type": "OmoideSegsOutsideBox",
+    "inputs": {
+      "segs": [
+        "5",
+        0
+      ],
+      "params_json": "{\n  \"subject_box\": {\n    \"x\": 40,\n    \"y\": 64,\n    \"width\": 28,\n    \"height\": 24\n  }\n}",
+      "margin": 8,
+      "keep_inside": false
+    },
+    "_meta": {
+      "title": "Protect the left island · 8 px margin"
+    }
+  },
+  "7": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "6",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "Kept outside · expect 1"
+    }
+  },
+  "8": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "6",
+        2
+      ]
+    },
+    "_meta": {
+      "title": "Dropped inside · expect 1"
+    }
+  },
+  "9": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": [
+        "4",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "View both islands"
+    }
+  },
+  "10": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "9",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Source mask only"
+    }
+  }
+}

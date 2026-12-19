@@ -1,0 +1,47 @@
+{
+  "1": {
+    "class_type": "OmoideEvalParams",
+    "inputs": {
+      "params_json": "{\n  \"seed\": \"invalid\",\n  \"steps\": 0,\n  \"cfg\": 18\n}"
+    },
+    "_meta": {
+      "title": "Invalid seed · zero steps · high CFG"
+    }
+  },
+  "2": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "1",
+        2
+      ]
+    },
+    "_meta": {
+      "title": "Seed fallback · expect 1"
+    }
+  },
+  "3": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "1",
+        3
+      ]
+    },
+    "_meta": {
+      "title": "Step floor · expect 1"
+    }
+  },
+  "4": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "1",
+        4
+      ]
+    },
+    "_meta": {
+      "title": "CFG cap · expect 15"
+    }
+  }
+}

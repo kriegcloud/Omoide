@@ -1,0 +1,47 @@
+{
+  "1": {
+    "class_type": "OmoideEvalParams",
+    "inputs": {
+      "params_json": "{\n  \"width\": 1539,\n  \"height\": 1001\n}"
+    },
+    "_meta": {
+      "title": "Request 1539 × 1001"
+    }
+  },
+  "2": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "1",
+        5
+      ]
+    },
+    "_meta": {
+      "title": "Width · expect 1536"
+    }
+  },
+  "3": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "1",
+        6
+      ]
+    },
+    "_meta": {
+      "title": "Height · expect 992"
+    }
+  },
+  "4": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "1",
+        7
+      ]
+    },
+    "_meta": {
+      "title": "Original JSON · unchanged"
+    }
+  }
+}
