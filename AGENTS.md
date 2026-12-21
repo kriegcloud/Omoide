@@ -25,12 +25,13 @@ when driving the browser, and scale screenshots down (0.2–0.5) if you must tak
 ## Verify before merging
 
 ```bash
-.venv/bin/python -m unittest discover -s tests        # 1244 OK as of 2026-11-02 (~7 min)
+.venv/bin/python -m unittest discover -s tests        # 1316 as of 2026-12-21 (~17 min); test_face_review's 3 s timing test flakes under heavy load
 cd frontend && npm run build                          # must be green
 cd frontend && npx tsc --noEmit -p .                  # vite build does not typecheck; must be clean
 cd frontend && npx eslint src --ext .ts,.tsx          # baseline 0 problems; add none
-.venv/bin/alembic heads                               # exactly one head (c9d0e1f20314)
-node --test-isolation=none --test frontend/tests/*.test.cjs   # 575 node tests
+.venv/bin/alembic heads                               # exactly one head (f0a1b2c3d4e5)
+node --test-isolation=none --test frontend/tests/*.test.cjs   # 579 node tests
+(cd frontend && npm test)                             # 3 upstream tagging tests (esbuild + node:test)
 for f in frontend/src/hotkeys/tests/*.test.cjs; do node "$f" || break; done   # 87 node tests
 LD_LIBRARY_PATH=~/.local/share/omoide-portal/rocm-libs/hipsparselt-7.2.4-1.1/opt/rocm/lib:/opt/rocm/lib \
   ~/.cache/omoide/vision/venv-rocm72/bin/python -m unittest discover -s vendor/omoide-vision/tests   # 15
@@ -41,6 +42,15 @@ then fix; a claim that does not reproduce is reported as such, never patched bli
 
 Tests, build and lint are necessary, not sufficient. UI and API changes get proven
 in the real browser against the running container before they count as done.
+
+## Upstream
+
+Upstream v1.0+ is a Rust rewrite (`rust/`) that deleted the Python app, React
+frontend and Alembic. Syncs merge upstream for history but keep every fork file
+(restore all paths upstream deletes; keep our Dockerfile, compose, Makefile,
+README, AGENTS.md). Upstream's Python-era migration ids can collide with ours:
+`e8f9a0b1c2d3` did and was renumbered to `60e3d6a4d398`. Check `alembic heads`
+and grep for duplicate `revision =` ids after every sync.
 
 ## Deploy
 
