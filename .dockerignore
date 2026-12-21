@@ -32,3 +32,10 @@ omoide.env
 # Nested worktrees and private environment backups must not enter build context
 .claude/
 omoide.env.bak-*
+
+# Upstream's Rust rewrite (v1.0+) is carried in the tree for syncing only;
+# the workstation image is the Python app.
+rust/
+rust-test/
+scripts/rust_port/
+docs/rust-port/

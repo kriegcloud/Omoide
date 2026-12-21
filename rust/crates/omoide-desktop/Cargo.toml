@@ -1,0 +1,42 @@
+[package]
+name = "omoide-desktop"
+description = "Desktop shell: tao/wry window around the in-process server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+omoide-config.workspace = true
+omoide-ml.workspace = true
+omoide-server.workspace = true
+tokio.workspace = true
+axum.workspace = true
+tao.workspace = true
+wry.workspace = true
+rfd.workspace = true
+opener.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+serde_json.workspace = true
+url.workspace = true
+image.workspace = true
+cargo-packager-resource-resolver.workspace = true
+ort = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+omoide-ml = { workspace = true, features = ["directml", "tensorrt"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+omoide-ml = { workspace = true, features = ["coreml"] }
+
+[features]
+load-dynamic = ["omoide-server/load-dynamic", "dep:ort", "ort/load-dynamic"]
+
+[dev-dependencies]
+tempfile.workspace = true
+

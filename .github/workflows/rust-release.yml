@@ -1,0 +1,341 @@
+name: Rust desktop and container release
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_images:
+        description: Also build the CPU/GPU multi-platform container images
+        type: boolean
+        default: false
+  # Only a pushed version tag (`make push`) releases. Start other builds by hand.
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-release-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_BUILD_JOBS: '2'
+
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.metadata.outputs.version }}
+      image: ${{ steps.metadata.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Pinned Rust toolchain
+        working-directory: rust
+        run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          key: release-metadata
+          cache-on-failure: true
+      - name: Check tag and Rust workspace version files
+        id: metadata
+        working-directory: rust
+        run: cargo xtask ci-metadata
+      - name: Release helper tests (version, changelog)
+        working-directory: rust
+        run: cargo test -p xtask --locked
+      - name: Keep the compatibility Dockerfile identical to the default
+        run: cmp Dockerfile rust/Dockerfile
+      - name: Release archive tests (temporary folders only)
+        run: python -m unittest discover -s tests -p test_rust_release.py -v
+      - name: Pinned assembler helper tests (no downloads)
+        run: python -m unittest discover -s tests -p test_rust_nasm.py -v
+      - name: Frozen reference helper tests (temporary repositories only)
+        run: python -m unittest discover -s tests -p test_python_reference.py -v
+      - name: Copy-only beta safety tests
+        run: |
+          python -m pip install sqlite-vec==0.1.9 pyyaml==6.0.3
+          python -m unittest discover -s tests -p test_rust_beta.py -v
+
+  web:
+    needs: metadata
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Native prerequisites for the web CLI
+        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libssl-dev
+      - name: Pinned Rust toolchain
+        run: python scripts/rust_port/ci_release.py toolchain
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          key: release-web
+          cache-on-failure: true
+      - name: Install checksum-verified Dioxus 0.7.11 and Binaryen 133
+        run: python scripts/rust_port/ci_release.py web-tools
+      - name: Format and WASM lint
+        working-directory: rust
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --locked -p omoide-web --target wasm32-unknown-unknown -- -D warnings
+      - name: Build shared, size-checked release frontend
+        run: python scripts/rust_port/build_web.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rust-web-bundle
+          # Keep public/ and size.json together; each native job verifies the hash.
+          path: rust/target/dx/omoide-web/release/web/
+          if-no-files-found: error
+          retention-days: 7
+
+  desktop:
+    name: Desktop (${{ matrix.target }})
+    needs: [metadata, web]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+            formats: nsis
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            formats: deb,appimage
+          - os: macos-15
+            target: aarch64-apple-darwin
+            formats: app,dmg
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '14.0'
+      APPIMAGE_EXTRACT_AND_RUN: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Linux desktop/build prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libssl-dev libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev cmake nasm patchelf xvfb xauth ffmpeg libfuse2t64 desktop-file-utils
+      - name: macOS desktop/build prerequisites
+        if: runner.os == 'macOS'
+        run: |
+          command -v cmake || brew install cmake
+          command -v nasm || brew install nasm
+          command -v ffmpeg || brew install ffmpeg
+      - name: Windows FFmpeg
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Windows WebView2 runtime for the native startup check
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $runtime = Get-ChildItem -Path "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe" -ErrorAction SilentlyContinue
+          if (!$runtime) {
+            $bootstrapper = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $bootstrapper
+            $install = Start-Process -FilePath $bootstrapper -ArgumentList '/silent', '/install' -Wait -PassThru -WindowStyle Hidden
+            if ($install.ExitCode -notin @(0, 3010)) { throw "WebView2 installation failed: $($install.ExitCode)" }
+          }
+      - name: Pinned Windows NASM for JPEG SIMD
+        if: runner.os == 'Windows'
+        run: python scripts/rust_port/ensure_nasm.py --github-path
+      - name: Pinned Rust toolchain
+        run: python scripts/rust_port/ci_release.py toolchain
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          key: desktop-${{ matrix.target }}
+          cache-on-failure: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: rust-web-bundle
+          path: rust/target/dx/omoide-web/release/web
+      - name: Obtain pinned native HEIF libraries and packaging tool
+        run: |
+          python -m pip install --only-binary=:all: --no-deps pillow-heif==1.8.1
+          npm install --prefix out/tools/packager --no-save @crabnebula/packager@0.11.2
+      - name: Verify runner architecture and find native libraries/notices
+        id: native
+        run: python scripts/rust_port/ci_release.py native-libraries --expected-target ${{ matrix.target }}
+      - name: Native unit tests and lint
+        working-directory: rust
+        run: |
+          cargo test --locked -p omoide-desktop -p omoide-server
+          cargo clippy --locked -p omoide-desktop -p omoide-server --all-targets -- -D warnings
+      - name: Build complete native release and installers
+        # Python subprocess argument arrays preserve paths with spaces on every OS.
+        env:
+          HEIF_DIR: ${{ steps.native.outputs.heif_dir }}
+          NOTICES_DIR: ${{ steps.native.outputs.notices_dir }}
+          PACKAGE_FORMATS: ${{ matrix.formats }}
+        shell: python
+        run: |
+          import os, subprocess, sys
+          subprocess.run([sys.executable, 'scripts/rust_port/build_desktop.py', '--skip-web',
+                          '--heif-dir', os.environ['HEIF_DIR'], '--notices-dir', os.environ['NOTICES_DIR'],
+                          '--formats', os.environ['PACKAGE_FORMATS'],
+                          '--packager-module', 'out/tools/packager/node_modules/@crabnebula/packager',
+                          '--result-file', 'out/desktop-ci/build.json'], check=True)
+      - name: Install generated Debian package
+        if: runner.os == 'Linux'
+        run: |
+          PACKAGE=$(python -c 'import json,pathlib; b=json.load(open("out/desktop-ci/build.json")); print(next(pathlib.Path(b["installers"]).glob("*.deb")))')
+          sudo apt-get install -y "$PACKAGE"
+      - name: Native WebView startup and clean-shutdown smoke (Linux X11)
+        if: runner.os == 'Linux'
+        env:
+          GDK_BACKEND: x11
+        run: xvfb-run -a python scripts/rust_port/ci_smoke_desktop.py --build-report out/desktop-ci/build.json
+      - name: Native WebView startup and clean-shutdown smoke (Windows/macOS)
+        if: runner.os != 'Linux'
+        run: python scripts/rust_port/ci_smoke_desktop.py --build-report out/desktop-ci/build.json
+      - name: Collect installers, complete archives, manifests and checksums
+        run: python scripts/rust_port/ci_release.py collect --build-report out/desktop-ci/build.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rust-desktop-${{ matrix.target }}
+          path: out/release/*
+          if-no-files-found: error
+      - name: Upload native startup diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-diagnostics-${{ matrix.target }}
+          path: |
+            out/desktop-ci/build.json
+            out/desktop-ci/smoke/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  images:
+    name: Docker (${{ matrix.flavor }}, amd64 + arm64)
+    needs: metadata
+    if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.build_images)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [cpu, gpu]
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Free space on the disposable hosted runner
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build both architectures; on release tags push only a candidate
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: ${{ startsWith(github.ref, 'refs/tags/') }}
+          # The release job gives the candidate its public tags once every desktop
+          # package and both images built, so images and installers ship together.
+          tags: ${{ needs.metadata.outputs.image }}:candidate-${{ github.sha }}-${{ matrix.flavor }}
+          build-args: |
+            APP_VERSION=${{ needs.metadata.outputs.version }}
+            OMOIDE_BUILD_FLAVOR=${{ matrix.flavor }}
+          cache-from: type=gha,scope=rust-release-${{ matrix.flavor }}
+          cache-to: type=gha,mode=max,scope=rust-release-${{ matrix.flavor }}
+
+  release:
+    needs: [metadata, desktop, images]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pinned Rust toolchain
+        working-directory: rust
+        run: rustup toolchain install --profile minimal
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rust-desktop-*
+          path: release-assets
+          merge-multiple: true
+      - name: Release notes
+        env:
+          RELEASE_VERSION: ${{ needs.metadata.outputs.version }}
+          IMAGE: ${{ needs.metadata.outputs.image }}
+        working-directory: rust
+        run: |
+          cargo xtask release notes "$RELEASE_VERSION" > ../release-notes.md
+          printf '\n### Docker images\n\n- CPU (amd64, arm64): `%s:%s-cpu`\n- NVIDIA GPU (amd64, arm64): `%s:%s-gpu`\n' \
+            "$IMAGE" "$RELEASE_VERSION" "$IMAGE" "$RELEASE_VERSION" >> ../release-notes.md
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the candidate images under the release version
+        env:
+          RELEASE_VERSION: ${{ needs.metadata.outputs.version }}
+          IMAGE: ${{ needs.metadata.outputs.image }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          for flavor in cpu gpu; do
+            tags="--tag $IMAGE:$RELEASE_VERSION-$flavor"
+            # Stable releases also move :latest / :latest-gpu, which docker-compose*.yml pull.
+            case "$RELEASE_VERSION" in
+              *-*) ;;
+              *) if [ "$flavor" = cpu ]; then tags="$tags --tag $IMAGE:latest"; else tags="$tags --tag $IMAGE:latest-gpu"; fi ;;
+            esac
+            # Copies the multi-platform manifest; the images are not rebuilt.
+            docker buildx imagetools create $tags "$IMAGE:candidate-$SHA-$flavor"
+            platforms=$(docker buildx imagetools inspect "$IMAGE:$RELEASE_VERSION-$flavor" --format '{{range .Manifest.Manifests}}{{.Platform.OS}}/{{.Platform.Architecture}} {{end}}')
+            echo "$IMAGE:$RELEASE_VERSION-$flavor: $platforms"
+            case "$platforms" in *linux/amd64*) ;; *) echo "missing linux/amd64"; exit 1 ;; esac
+            case "$platforms" in *linux/arm64*) ;; *) echo "missing linux/arm64"; exit 1 ;; esac
+          done
+      - name: Attach complete Rust packages to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: release-notes.md
+          generate_release_notes: true
+          prerelease: ${{ contains(needs.metadata.outputs.version, '-') }}
+          fail_on_unmatched_files: true
+          files: release-assets/*

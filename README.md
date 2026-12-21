@@ -116,6 +116,16 @@ The profile builds a small local image from the exact Omoide v0.7.0 image. The
 local image overlays the patched backend modules and rebuilds the frontend used
 by this profile. It leaves the upstream image unchanged.
 
+### Relationship to upstream
+
+From v1.0 upstream Omoide is a Rust rewrite (axum server and Dioxus UI under
+`rust/`); it removed the Python backend, the React frontend and Alembic. This
+fork keeps developing the Python/React app. Upstream merges carry `rust/` in
+the tree so later syncs stay clean, but nothing here builds or runs it, and
+`.dockerignore` keeps it out of the workstation image. The last upstream
+Python release merged in is 0.7.7; upstream's XMP migration was renumbered to
+`60e3d6a4d398` because its id collides with this fork's demographics migration.
+
 The profile binds the removable-media mount parent under `/app/media` with
 write access and mount propagation, so reattached drives become visible without
 recreating the container. The backend media read-only guard is disabled in this

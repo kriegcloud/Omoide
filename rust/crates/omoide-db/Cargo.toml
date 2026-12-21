@@ -1,0 +1,27 @@
+[package]
+name = "omoide-db"
+description = "SQLite access: sqlx pool, pragmas, statically linked sqlite-vec, vec0 tables"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+omoide-config = { workspace = true, default-features = false }
+sqlx.workspace = true
+libsqlite3-sys.workspace = true
+sqlite-vec.workspace = true
+serde_json.workspace = true
+indexmap.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+tempfile.workspace = true

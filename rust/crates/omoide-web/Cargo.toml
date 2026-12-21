@@ -1,0 +1,24 @@
+[package]
+name = "omoide-web"
+description = "Dioxus web frontend, compiled to WASM and served by omoide-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+dioxus = { workspace = true, features = ["web", "router"] }
+omoide-types.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+form_urlencoded.workspace = true
+gloo-net = { workspace = true, features = ["http"] }
+gloo-timers = { workspace = true, features = ["futures"] }
+futures-util.workspace = true
+web-sys = { workspace = true, features = ["Window", "Navigator", "Storage", "Document", "Element", "HtmlElement", "HtmlDialogElement", "HtmlMediaElement", "HtmlVideoElement", "HtmlImageElement", "HtmlInputElement", "File", "Blob", "DomRect", "Location", "NodeList", "DomTokenList", "AbortSignal", "AbortController", "FormData"] }
+wasm-bindgen = { workspace = true }
+js-sys.workspace = true
