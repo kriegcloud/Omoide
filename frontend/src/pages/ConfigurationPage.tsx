@@ -1,5 +1,6 @@
 import VideoSection from "../components/configuration/VideoSection";
 import ScanScopeSettings from "../components/configuration/ScanScopeSettings";
+import RamModelDownloadStatus from "../components/configuration/RamModelDownloadStatus";
 import React, { useEffect, useMemo, useState, useSyncExternalStore, useCallback } from "react";
 import {
   getConfig,
@@ -1045,6 +1046,38 @@ export default function ConfigurationPage() {
       content: (
         <Grid container spacing={2}>
           <Grid size={{xs: 12}}><FormControlLabel control={<Switch checked={config.general.write_location_to_files ?? false} onChange={e => handleValueChange("general", "write_location_to_files", e.target.checked)} />} label="Write edited locations to original files" /><Typography variant="caption" display="block">Store geotags in writable originals as well as the library database.</Typography></Grid>
+          <Grid size={{ xs: 12 }}>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={config.general.write_xmp_sidecars ?? false}
+                  onChange={(e) =>
+                    handleValueChange("general", "write_xmp_sidecars", e.target.checked)
+                  }
+                />
+              }
+              label="Write XMP sidecars"
+            />
+            <Typography variant="caption" display="block">
+              Write favorites, tags, people and GPS to XMP sidecars. Takes
+              precedence over writing locations into originals. RAW originals
+              are always left untouched.
+            </Typography>
+          </Grid>
+          {isBinary && (
+            <Grid size={{ xs: 12 }}>
+              <TextField
+                label="Tinge executable"
+                value={config.general.tinge_executable ?? ""}
+                onChange={(e) =>
+                  handleValueChange("general", "tinge_executable", e.target.value)
+                }
+                fullWidth
+                margin="normal"
+                helperText="Path to tinge-app (no arguments). Enables Open in Tinge for local sessions. Leave empty to hide the action."
+              />
+            </Grid>
+          )}
           {!isBinary && (
             <>
               <Grid size={{ xs: 12, sm: 6 }}>
@@ -1705,7 +1738,7 @@ export default function ConfigurationPage() {
                 variant="caption"
                 sx={{ ml: 6, mt: -1, display: "block" }}
               >
-                Uses the CLIP model to generate descriptive tags for media.
+                Detects descriptive tags in photos and video scenes.
               </Typography>
               <FormControlLabel
                 control={
@@ -1729,7 +1762,111 @@ export default function ConfigurationPage() {
                 Includes a curated set of common tags alongside your custom
                 list.
               </Typography>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={config.tagging.learn_from_feedback}
+                    onChange={(e) =>
+                      handleValueChange(
+                        "tagging",
+                        "learn_from_feedback",
+                        e.target.checked
+                      )
+                    }
+                  />
+                }
+                label="Learn from tag corrections"
+              />
+              <Typography
+                variant="caption"
+                sx={{ ml: 6, mt: -1, display: "block" }}
+              >
+                Tunes future runs using explicitly added and removed tags when
+                enough examples exist. Removed tags stay excluded even with
+                learning off.
+              </Typography>
             </FormGroup>
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <TextField
+              select
+              fullWidth
+              margin="normal"
+              label="Photo coverage"
+              value={config.tagging.photo_views}
+              onChange={(e) =>
+                handleValueChange(
+                  "tagging",
+                  "photo_views",
+                  e.target.value as "center" | "full" | "multi"
+                )
+              }
+              helperText="Full image preserves the edges. Multiple views also inspect crops and take longer."
+            >
+              <MenuItem value="center">Center crop</MenuItem>
+              <MenuItem value="full">Full image</MenuItem>
+              <MenuItem value="multi">Full image and crops</MenuItem>
+            </TextField>
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <TextField
+              select
+              fullWidth
+              margin="normal"
+              label="Tag detector"
+              value={config.tagging.backend}
+              onChange={(e) =>
+                handleValueChange(
+                  "tagging",
+                  "backend",
+                  e.target.value as "clip" | "hybrid"
+                )
+              }
+              helperText="RAM++ tags photos; other tags and video scenes use CLIP."
+            >
+              <MenuItem value="clip">CLIP</MenuItem>
+              <MenuItem value="hybrid">RAM++ and CLIP</MenuItem>
+            </TextField>
+          </Grid>
+          {config.tagging.backend === "hybrid" && (
+            <Grid size={{ xs: 12 }}>
+              <TextField
+                fullWidth
+                margin="normal"
+                label="RAM++ model file"
+                value={config.tagging.ram_model_path ?? ""}
+                onChange={(e) =>
+                  handleValueChange(
+                    "tagging",
+                    "ram_model_path",
+                    e.target.value || null
+                  )
+                }
+                placeholder="Automatic download"
+                helperText="Optional local model override. Leave blank to download RAM++ automatically after saving (about 908 MB)."
+              />
+              <RamModelDownloadStatus
+                enabled={config.tagging.auto_tagging}
+                automatic={!config.tagging.ram_model_path?.trim()}
+              />
+            </Grid>
+          )}
+          <Grid size={{ xs: 12, md: 6 }}>
+            <TextField
+              fullWidth
+              margin="normal"
+              type="number"
+              label="CLIP similarity cutoff"
+              value={config.tagging.similarity_threshold}
+              onChange={(e) => {
+                const value = Number(e.target.value);
+                if (Number.isFinite(value) && value >= 0 && value <= 1) {
+                  handleValueChange("tagging", "similarity_threshold", value);
+                }
+              }}
+              slotProps={{ htmlInput: { min: 0, max: 1, step: 0.01 } }}
+              helperText="Used for tags without a measured cutoff. Lower finds more matches and can add incorrect tags."
+            />
           </Grid>
         </Grid>
       ),

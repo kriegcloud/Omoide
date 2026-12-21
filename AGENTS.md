@@ -30,7 +30,7 @@ cd frontend && npm run build                          # must be green
 cd frontend && npx tsc --noEmit -p .                  # vite build does not typecheck; must be clean
 cd frontend && npx eslint src --ext .ts,.tsx          # baseline 0 problems; add none
 .venv/bin/alembic heads                               # exactly one head (f0a1b2c3d4e5)
-node --test-isolation=none --test frontend/tests/*.test.cjs   # 579 node tests
+node --test-isolation=none --test frontend/tests/*.test.cjs   # 588 node tests
 (cd frontend && npm test)                             # 3 upstream tagging tests (esbuild + node:test)
 for f in frontend/src/hotkeys/tests/*.test.cjs; do node "$f" || break; done   # 87 node tests
 LD_LIBRARY_PATH=~/.local/share/omoide-portal/rocm-libs/rocm-7.2.4/opt/rocm/lib \
@@ -58,7 +58,9 @@ frontend and Alembic. Syncs merge upstream for history but keep every fork file
 (restore all paths upstream deletes; keep our Dockerfile, compose, Makefile,
 README, AGENTS.md). Upstream's Python-era migration ids can collide with ours:
 `e8f9a0b1c2d3` did and was renumbered to `60e3d6a4d398`. Check `alembic heads`
-and grep for duplicate `revision =` ids after every sync.
+and grep for duplicate `revision =` ids after every sync. Our `ConfigurationPage`
+renders its General and Tagging tabs inline, so upstream edits to
+`components/configuration/{General,Tagging}Section.tsx` need porting by hand.
 
 ## Deploy
 
