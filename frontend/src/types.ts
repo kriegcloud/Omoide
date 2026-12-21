@@ -16,6 +16,11 @@ export interface Media {
   missing_since?: string | null;
   edit_design_state?: Record<string, unknown> | null;
   cache_version?: number;
+  rating?: number | null;
+  label?: string | null;
+  title?: string | null;
+  description?: string | null;
+  derived_from_id?: number | null;
 }
 
 export interface MediaFolderPreview {
@@ -334,7 +339,9 @@ export interface MediaDetail {
   persons: Person[];
   orphans: Face[];
 
-converted_available?: boolean;
+  /** A browser-playable copy exists at /api/media/{id}/converted. */
+  converted_available?: boolean;
+  tinge_available?: boolean;
 }
 
 export type AnnotationKind = "caption" | "tags";
@@ -1299,11 +1306,13 @@ export interface MediaDirectory {
 
 export interface AppConfig {
   general: {
-    write_location_to_files: boolean;
     port: number;
     presentation_mode: boolean;
     enable_people: boolean;
     meme_mode: boolean;
+    write_location_to_files: boolean;
+    write_xmp_sidecars: boolean;
+    tinge_executable: string;
     is_docker: boolean;
     is_binary: boolean;
     domain: string;
@@ -1349,6 +1358,14 @@ export interface AppConfig {
     auto_tagging: boolean;
     use_default_tags: boolean;
     custom_tags: string[];
+    backend: "clip" | "hybrid";
+    photo_views: "center" | "full" | "multi";
+    similarity_threshold: number;
+    target_precision: number;
+    learn_from_feedback: boolean;
+    tag_descriptions: Record<string, string[]>;
+    calibrated_thresholds: Record<string, Record<string, number>>;
+    ram_model_path: string | null;
   };
   annotations: {
     enabled: boolean;

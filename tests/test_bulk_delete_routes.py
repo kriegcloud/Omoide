@@ -16,6 +16,7 @@ from app.models import (  # noqa: E402
     Event,
     EventMediaLink,
     Media,
+    MediaTagFeedback,
     MediaTagLink,
     Person,
     PersonTagLink,
@@ -41,6 +42,7 @@ class BulkDeleteRouteTests(unittest.TestCase):
                 EventMediaLink.__table__,
                 Tag.__table__,
                 MediaTagLink.__table__,
+                MediaTagFeedback.__table__,
                 PersonTagLink.__table__,
             ],
         )

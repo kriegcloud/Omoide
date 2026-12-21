@@ -454,6 +454,30 @@ def list_recent_tasks(
 
 
 @router.get(
+    "/completed",
+    response_model=list[ProcessingTask],
+    summary="Latest completed task of each type, including jobs between polls",
+)
+def list_completed_tasks(session: Session = Depends(get_session)):
+    ranked = (
+        select(
+            ProcessingTask.id,
+            func.row_number().over(
+                partition_by=ProcessingTask.task_type,
+                order_by=(ProcessingTask.finished_at.desc(), ProcessingTask.id.desc()),
+            ).label("rank"),
+        )
+        .where(ProcessingTask.status == "completed")
+        .subquery()
+    )
+    return session.exec(
+        select(ProcessingTask)
+        .join(ranked, ProcessingTask.id == ranked.c.id)
+        .where(ranked.c.rank == 1)
+    ).all()
+
+
+@router.get(
     "/{task_id}/failures",
     response_model=list[task_state.TaskFailure],
     summary="List captured errors for a task",

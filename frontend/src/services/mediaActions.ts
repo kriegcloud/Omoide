@@ -22,6 +22,17 @@ const responseError = async (res: Response, fallback: string) => {
   return new Error(data?.detail || fallback);
 };
 
+const postMediaAction = async (path: string, fallback: string): Promise<void> => {
+  const res = await fetch(`${API}${path}`, { method: "POST" });
+  if (!res.ok) throw await responseError(res, fallback);
+};
+
+export const openMediaInTinge = (mediaId: number) =>
+  postMediaAction(`/api/media/${mediaId}/open-tinge`, "Failed to open Tinge");
+
+export const exportMediaXmp = (mediaId: number) =>
+  postMediaAction(`/api/media/${mediaId}/xmp`, "Failed to export XMP");
+
 export const convertMedia = async (mediaId: number, mode: Exclude<import("../types").VideoConversionMode, "off">): Promise<Task> => {
   const res = await fetch(`${API}/api/media/${mediaId}/converter`, {
     method: "POST",

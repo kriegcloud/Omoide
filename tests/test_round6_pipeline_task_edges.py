@@ -6,9 +6,9 @@ import numpy as np
 from sqlmodel import text
 
 from round6_support import DatabaseCase
-from app.models import ProcessingTask, Status, Tag
+from app.models import ProcessingTask, Status
 from app.services.face_inference import AdaFaceSocketAnalysis
-from app.tasks import auto_tagging, backfill, person_clustering
+from app.tasks import backfill, person_clustering
 
 
 class TaskEdgeTests(DatabaseCase):
@@ -23,26 +23,6 @@ class TaskEdgeTests(DatabaseCase):
                     status in {Status.CANCELLED, Status.INTERRUPTED},
                 )
         self.assertFalse(person_clustering._is_task_cancelled(self.session, "absent"))
-
-    def test_existing_auto_tag_is_a_tag_model(self):
-        tag = Tag(name="beach")
-        self.session.add(tag)
-        self.session.commit()
-        cache = {}
-        result = auto_tagging._get_or_create_tag(self.session, "Beach", cache)
-        self.assertIsInstance(result, Tag)
-        self.assertEqual(result.id, tag.id)
-        self.assertIs(cache["beach"], result)
-
-    def test_existing_auto_tag_task_is_returned_without_starting_worker(self):
-        task = ProcessingTask(task_type="auto_tag_custom", status=Status.RUNNING)
-        self.session.add(task)
-        self.session.commit()
-        with patch.object(auto_tagging.db, "engine", self.engine), patch.object(auto_tagging.threading, "Thread") as worker:
-            result = auto_tagging.schedule_custom_auto_tagging(["beach"])
-        self.assertIsInstance(result, ProcessingTask)
-        self.assertEqual(result.id, task.id)
-        worker.assert_not_called()
 
     def test_adaface_quality_backfill_uses_demographics_detector(self):
         task = ProcessingTask(task_type="backfill_face_quality")

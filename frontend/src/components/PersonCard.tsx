@@ -74,6 +74,7 @@ export default function PersonCard({
       id={person.id}
       href={`/person/${person.id}`}
       aspectRatio={thumbnail.aspectRatio}
+      title={[fallbackName, captionLabel].filter(Boolean).join(" · ")}
       selecting={selecting}
       selected={selected}
       onSelectionClick={onSelectionClick}
@@ -151,7 +152,21 @@ export default function PersonCard({
           p: 1,
         }}
       >
-        <Typography variant="subtitle1" fontWeight={unnamed ? 500 : "bold"} lineHeight={1.2} sx={unnamed ? { opacity: 0.75, fontStyle: "italic" } : undefined}>
+        <Typography
+          variant="subtitle1"
+          fontWeight={unnamed ? 500 : "bold"}
+          lineHeight={1.2}
+          sx={{
+            // Long names wrap to two lines instead of pushing the caption off the tile.
+            display: "-webkit-box",
+            WebkitBoxOrient: "vertical",
+            WebkitLineClamp: 2,
+            overflow: "hidden",
+            overflowWrap: "anywhere",
+            textShadow: "0 1px 3px rgba(0,0,0,0.8)",
+            ...(unnamed ? { opacity: 0.75, fontStyle: "italic" } : {}),
+          }}
+        >
           {fallbackName}
         </Typography>
         <Typography

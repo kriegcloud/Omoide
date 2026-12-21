@@ -41,6 +41,8 @@ class DatabaseCase(unittest.TestCase):
         self.addCleanup(self.session.close)
         self.enterContext(patch.object(settings.general, "presentation_mode", False))
         self.enterContext(patch.object(type(settings.general), "thumb_dir", property(lambda _: self.root)))
+        # Fixtures write files moments before scanning; the settle window would hide them.
+        self.enterContext(patch.object(settings.scan, "file_settle_seconds", 0))
 
     def media(self, **kwargs):
         count = self.session.exec(select(func.count(Media.id))).one()

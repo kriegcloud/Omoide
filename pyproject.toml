@@ -31,6 +31,7 @@ dependencies = [
     "sqlite-vec==0.1.9",
     "sqlmodel==0.0.24",
     "torch>=2.8.0",
+    "tokenizers>=0.22.2",
     "uvicorn==0.34.2",
     "umap-learn>=0.5.11",
     "pillow>=12.1.1",
@@ -38,6 +39,7 @@ dependencies = [
     "torchvision==0.27.1",
     "transformers==5.12.1",
     "reverse-geocoder>=1.5.1",
+    "rawpy>=0.25.1",
     "webauthn==3.0.0",
     # Headless fallback for social-link brand icons; drives the system Chromium.
     "playwright>=1.55",

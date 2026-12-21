@@ -36,6 +36,7 @@ import BeforeAfterCompare from "../components/BeforeAfterCompare";
 import { listRepairs } from "../services/repairs";
 
 import { Media, MediaDetail, Tag, Task } from "../types";
+import { openMediaInTinge, exportMediaXmp } from "../services/mediaActions";
 import { getMedia } from "../services/media";
 import { getConfig } from "../services/config";
 import {
@@ -364,12 +365,14 @@ export default function MediaDetailPage() {
     return () => { active = false; clearTimeout(timer); };
   }, [id, task?.id, task?.status, fetchDetail]);
 
-  // Per-media processor runs (started from the "Processors" tab) are fired
-  // and forgotten by that tab — reload the detail once one actually
-  // completes so newly detected faces/tags/exif show up without a manual
-  // refresh. Skip the version seen at mount so this doesn't refetch just
-  // because some unrelated processor run finished before this page opened.
+  // Background processing can change this media's tags, faces and metadata
+  // (manual edits arrive through useMutationRefresh above). Skip the version
+  // seen at mount; the initial fetch is already fresh.
   const processorTaskVersion = useTaskCompletionVersion([
+    "scan",
+    "process_media",
+    "auto_tag_custom",
+    "run_processor",
     "run_processor_for_media",
   ]);
   const seenProcessorTaskVersionRef = useRef(processorTaskVersion);
@@ -630,6 +633,19 @@ export default function MediaDetailPage() {
                     mediaListKey={mediaListKey}
                     onDeleted={navigateAfterDelete}
                     onEdit={() => setEditorOpen(true)}
+                    tingeAvailable={detail.tinge_available}
+                    onOpenTinge={() => {
+                      openMediaInTinge(detail.media.id).catch((error: unknown) => {
+                        setSnackbar({ open: true, message: error instanceof Error ? error.message : "Failed to open Tinge", severity: "error" });
+                      });
+                    }}
+                    onExportXmp={() => {
+                      exportMediaXmp(detail.media.id).then(() => {
+                        setSnackbar({ open: true, message: "XMP sidecar exported", severity: "success" });
+                      }).catch((error: unknown) => {
+                        setSnackbar({ open: true, message: error instanceof Error ? error.message : "Failed to export XMP", severity: "error" });
+                      });
+                    }}
                     isBinary={isBinary}
                     onFavoriteChange={handleMediaUpdate}
                     onOpenFolder={async (mediaId) => {

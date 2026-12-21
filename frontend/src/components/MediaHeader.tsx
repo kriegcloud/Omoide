@@ -3,6 +3,7 @@ import {
   Typography,
   IconButton,
   Tooltip,
+  Link,
 } from "@mui/material";
 import Vrpano from "@mui/icons-material/Vrpano";
 import Delete from "@mui/icons-material/Delete";
@@ -12,7 +13,10 @@ import OpenInNew from "@mui/icons-material/OpenInNew";
 import Favorite from "@mui/icons-material/Favorite";
 import FavoriteBorder from "@mui/icons-material/FavoriteBorder";
 import EditIcon from "@mui/icons-material/Edit";
+import SaveAlt from "@mui/icons-material/SaveAlt";
+import PhotoFilter from "@mui/icons-material/PhotoFilter";
 import { Button } from "@mui/material";
+import { Link as RouterLink } from "react-router-dom";
 import { Media } from "../types";
 import config from "../config";
 import { BinaryNavigationControls } from "./BinaryNavigationControls";
@@ -25,6 +29,9 @@ export const MEDIA_VIEWER_TITLE_ID = "media-viewer-title";
 
 interface MediaHeaderProps {
   media: Media;
+  tingeAvailable?: boolean;
+  onOpenTinge?: () => void;
+  onExportXmp?: () => void;
   onOpenDialog: (type: "convert" | "deleteRecord" | "deleteFile") => void;
   isBinary?: boolean;
   onOpenFolder?: (mediaId: number) => void;
@@ -37,6 +44,9 @@ interface MediaHeaderProps {
 
 export function MediaHeader({
   media,
+  tingeAvailable,
+  onOpenTinge,
+  onExportXmp,
   onOpenDialog,
   isBinary = false,
   onOpenFolder,
@@ -90,6 +100,9 @@ export function MediaHeader({
         >
           {filename}
         </Typography>
+        {media.derived_from_id && (
+          <Link component={RouterLink} to={`/medium/${media.derived_from_id}`} variant="body2">View RAW original</Link>
+        )}
       </Box>
       <Box
         sx={{
@@ -117,6 +130,12 @@ export function MediaHeader({
             onMediaChange={(updated) => onFavoriteChange?.({ ...media, ...updated })}
             onDeleted={onDeleted}
           />
+        )}
+        {!config.PRESENTATION_MODE && media && (
+          <Tooltip title="Export XMP sidecar"><IconButton aria-label="Export XMP sidecar" onClick={onExportXmp} size="small"><SaveAlt /></IconButton></Tooltip>
+        )}
+        {!config.PRESENTATION_MODE && tingeAvailable && (
+          <Tooltip title="Open in Tinge"><IconButton aria-label="Open in Tinge" onClick={onOpenTinge} size="small"><PhotoFilter /></IconButton></Tooltip>
         )}
         {!config.PRESENTATION_MODE && media && (
           <Tooltip title={media.is_favorite ? "Remove favorite" : "Mark as favorite"}>

@@ -206,6 +206,13 @@ class GeneralSettings(BaseModel):
     # Prefer GPU acceleration when available.
     # Maximum nodes to request for the person relationship graph
     person_relationship_max_nodes: int = 100
+    # Write locations set in the map editor into the media file's EXIF data.
+    # When off they are only stored in Omoide's database (works for read-only
+    # media directories too).
+    write_location_to_files: bool = True
+    # Takes precedence over writing GPS into originals.
+    write_xmp_sidecars: bool = False
+    tinge_executable: str = ""
     # Which host the system runs on. Mostly only relevant if hosted online.
     domain: str = f"http://localhost:{port}"
     # Optional override to point at a specific ffmpeg binary
@@ -365,8 +372,6 @@ class GeneralSettings(BaseModel):
         if read_only:
             raise ReadOnlyMediaError(normalized, base)
 
-    write_location_to_files: bool = True
-
 
 
 class TaggingSettings(BaseModel):
@@ -375,6 +380,25 @@ class TaggingSettings(BaseModel):
     use_default_tags: bool = True
     # add any tags in any language supported by the chosen clip model
     custom_tags: list[str] = []
+    backend: Literal["clip", "hybrid"] = "clip"
+    photo_views: Literal["center", "full", "multi"] = "center"
+    similarity_threshold: float = Field(default=0.20, ge=0.0, le=1.0)
+    target_precision: float = Field(default=0.9, ge=0.5, le=1.0)
+    learn_from_feedback: bool = True
+    tag_descriptions: dict[str, list[str]] = Field(default_factory=dict)
+    # Calibrated cutoffs are keyed by the detector's model/view/prompt signature.
+    calibrated_thresholds: dict[str, dict[str, float]] = Field(default_factory=dict)
+    # Blank uses the automatically downloaded FP16 model in the model cache.
+    ram_model_path: str | None = None
+
+    @field_validator("calibrated_thresholds")
+    @classmethod
+    def _validate_calibrated_thresholds(cls, value):
+        for cutoffs in value.values():
+            if any(not math.isfinite(cutoff) or not -1 <= cutoff <= 1 for cutoff in cutoffs.values()):
+                raise ValueError("Tag cutoffs must be finite similarities between -1 and 1")
+        return {signature: {name.strip().lower(): cutoff for name, cutoff in cutoffs.items()}
+                for signature, cutoffs in value.items()}
 
 
 class AnnotationSettings(BaseModel):
@@ -427,6 +451,12 @@ class RepairSettings(BaseModel):
     eval_profile_id: str = "omoide-eval-zimage-v1"
 
 
+# Image extensions Omoide shipped before RAW support (0.7.6 and earlier).
+_LEGACY_IMAGE_SUFFIXES = (
+    ".jpg", ".jpeg", ".png", ".tiff", ".bmp", ".heic", ".heif", ".webp",
+)
+
+
 class ScanSettings(BaseModel):
     # Opt in explicitly: interrupted processors can include expensive CLIP backfills.
     auto_resume_interrupted_tasks: bool = False
@@ -462,6 +492,9 @@ class ScanSettings(BaseModel):
     exclude_folders: list[str] = Field(default_factory=list)
     # Folder-name globs skipped at any depth, case-insensitive (e.g. "@eaDir").
     exclude_folder_patterns: list[str] = Field(default_factory=list)
+    # Skip files modified within this many seconds, they may still be copying
+    # in (e.g. phone sync apps). The next scan picks them up.
+    file_settle_seconds: int = 60
     VIDEO_SUFFIXES: list[str] = [
         ".mp4",
         ".mov",
@@ -484,6 +517,8 @@ class ScanSettings(BaseModel):
         ".heic",
         ".heif",
         ".webp",
+        ".arw", ".cr2", ".cr3", ".nef", ".nrw", ".raf", ".dng",
+        ".rw2", ".orf", ".pef", ".srw", ".raw",
     ]
 
     @field_validator("include_folders", "exclude_folders", mode="before")
@@ -495,6 +530,17 @@ class ScanSettings(BaseModel):
     @classmethod
     def _normalize_scope_patterns(cls, value):
         return normalize_scope_list(value, patterns=True)
+
+    @field_validator("IMAGE_SUFFIXES")
+    @classmethod
+    def _include_raw_formats(cls, value):
+        # Existing config files persist the old default list of image
+        # extensions; extend that one with RAW. A list the user narrowed or
+        # changed is respected as written.
+        from app.raw import RAW_SUFFIXES
+        if not set(_LEGACY_IMAGE_SUFFIXES) <= {str(item).lower() for item in value}:
+            return value
+        return list(dict.fromkeys([*value, *sorted(RAW_SUFFIXES)]))
 
 
 class AISettings(BaseModel):

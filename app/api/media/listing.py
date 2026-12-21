@@ -5,7 +5,7 @@ from .extensions import (
 
 """Paged media lists (all, images, videos, favorites) and map locations."""
 
-from typing import Annotated
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, union_all
@@ -19,6 +19,8 @@ from app.schemas.media import CursorPage, MediaLocation
 from .folders import normalize_relative_path
 
 router = APIRouter()
+
+MediaSort = Literal["newest", "latest"]
 
 
 def _media_sort_keys(sort: str) -> list[SortKey]:
@@ -44,7 +46,7 @@ def list_media(
     ),
     camera_make: str | None = Query(None, description="Filter by EXIF camera make."),
     camera_model: str | None = Query(None, description="Filter by EXIF camera model."),
-    sort: Annotated[str, Query(enum=["newest", "latest"])] = "newest",
+    sort: MediaSort = "newest",
     cursor: str | None = Query(
         None, description="Opaque cursor from the previous page's `next_cursor`"
     ),
@@ -137,7 +139,7 @@ def list_locations(
 def list_images(
     limit: int = Query(50, ge=1, le=200),
     session: Session = Depends(get_session),
-    sort: Annotated[str, Query(enum=["newest", "latest"])] = "newest",
+    sort: MediaSort = "newest",
     cursor: str | None = Query(
         None, description="Opaque cursor from the previous page's `next_cursor`"
     ),
@@ -173,7 +175,7 @@ def list_videos(
 def list_favorites(
     limit: int = Query(50, ge=1, le=200),
     session: Session = Depends(get_session),
-    sort: Annotated[str, Query(enum=["newest", "latest"])] = "newest",
+    sort: MediaSort = "newest",
     cursor: str | None = Query(
         None, description="Opaque cursor from the previous page's `next_cursor`"
     ),

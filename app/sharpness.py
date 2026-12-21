@@ -30,6 +30,11 @@ def laplacian_score(arr: np.ndarray) -> float:
 
 
 def score_image_path(path) -> float:
-    """Use the original full decode; JPEG draft changes the score scale."""
-    with Image.open(path) as image:
+    """Use the original full decode; JPEG draft changes the score scale.
+
+    RAW files are scored on their embedded preview (app.raw.open_image).
+    """
+    from app.raw import open_image
+
+    with open_image(path) as image:
         return laplacian_score(np.asarray(ImageOps.exif_transpose(image).convert("RGB")))

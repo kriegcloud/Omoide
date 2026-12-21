@@ -13,7 +13,7 @@ from app.api._media_filters import exclude_missing
 from app.api._cursor_validation import validate_tag_cursor
 from app.config import require_mutation_allowed, settings
 from app.database import get_session, safe_commit
-from app.models import Media, MediaTagLink, Person, PersonTagLink, Tag
+from app.models import Media, MediaTagFeedback, MediaTagLink, Person, PersonTagLink, Tag
 from app.pagination import paginate
 from app.schemas.tag import CursorPage, TagRead
 
@@ -74,9 +74,34 @@ def get_or_create_tag(name: str, session: Session) -> Tag:
 
 
 def _delete_tag(session: Session, tag_id: int) -> None:
+    affected = session.exec(
+        select(MediaTagLink.media_id).where(MediaTagLink.tag_id == tag_id)
+    ).all()
     session.exec(delete(MediaTagLink).where(MediaTagLink.tag_id == tag_id))
+    session.exec(delete(MediaTagFeedback).where(MediaTagFeedback.tag_id == tag_id))
     session.exec(delete(PersonTagLink).where(PersonTagLink.tag_id == tag_id))
     session.exec(delete(Tag).where(Tag.id == tag_id))
+    from app.xmp import sync_sidecar
+    for media_id in affected:
+        media = session.get(Media, media_id)
+        if media:
+            session.expire(media, ["tags"])
+            sync_sidecar(session, media)
+
+
+def _after_manual_tag_change(
+    session: Session, media_id: int, tag_id: int, *, accepted: bool
+) -> None:
+    """Remember a manual add/remove for auto tagging and refresh the XMP sidecar."""
+    media = session.get(Media, media_id)
+    if media is None or session.get(Tag, tag_id) is None:
+        return
+    from app.tagging_service import record_tag_feedback
+    from app.xmp import sync_sidecar
+    record_tag_feedback(session, media_id, tag_id, accepted=accepted)
+    session.flush()
+    session.expire(media, ["tags"])
+    sync_sidecar(session, media)
 
 
 @router.post("/bulk-delete", response_model=TagBulkDeleteResult)
@@ -114,16 +139,32 @@ def attach_tag_to_media(
     # ensure both exist
     if not session.get(Media, media_id):
         raise HTTPException(404, "Media not found")
-    if not session.get(Tag, tag_id):
+    if session.exec(select(Tag.id).where(Tag.id == tag_id)).first() is None:
         raise HTTPException(404, "Tag not found")
-    if session.exec(
+    existing = session.exec(
         select(MediaTagLink).where(
             MediaTagLink.tag_id == tag_id, MediaTagLink.media_id == media_id
         )
-    ).first():
+    ).first()
+    from app.tagging_service import record_tag_feedback
+    if score is None:
+        record_tag_feedback(session, media_id, tag_id, accepted=True)
+        if existing is not None:
+            existing.auto_score, existing.auto_source = None, None
+            session.add(existing)
+            safe_commit(session)
+            return
+    elif (feedback := session.get(MediaTagFeedback, (media_id, tag_id))) is not None and not feedback.accepted:
+        return
+    if existing is not None:
         return
     link = MediaTagLink(media_id=media_id, tag_id=tag_id, auto_score=score)
     session.add(link)
+    session.flush()
+    from app.xmp import sync_sidecar
+    media = session.get(Media, media_id)
+    session.expire(media, ["tags"])
+    sync_sidecar(session, media)
     safe_commit(session)
 
 
@@ -164,6 +205,7 @@ def add_tag_to_media(
                     raise HTTPException(404, "Tag not found")
                 session.exec(insert(MediaTagLink).values(media_id=media_id, tag_id=tag_id)
                              .on_conflict_do_nothing(index_elements=['media_id', 'tag_id']))
+                _after_manual_tag_change(session, media_id, tag_id, accepted=True)
                 checkpoint(operation, media_id)
                 safe_commit(session)
             else:
@@ -188,6 +230,7 @@ def remove_tag_from_media(
                     MediaTagLink.media_id == media_id, MediaTagLink.tag_id == tag_id
                 )
             )
+            _after_manual_tag_change(session, media_id, tag_id, accepted=False)
             checkpoint(operation, media_id)
             safe_commit(session)
         return {}

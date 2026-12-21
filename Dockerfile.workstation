@@ -31,6 +31,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends chromium && \
     pip install --no-cache-dir --no-deps playwright==1.64.1 pyee==14.0.0 && \
     python -c "from playwright.sync_api import sync_playwright" && \
     chromium --version
+# RAW photo previews (app/raw.py, upstream 0.7.7). Wheel bundles LibRaw; its
+# only dependency, numpy, is already in the base image. Version is the uv.lock pin.
+RUN pip install --no-cache-dir --no-deps rawpy==0.28.0 && \
+    python -c "import rawpy" && \
+    pip check
 RUN rm -rf /app/static && \
     mkdir -p /app/static /app/media/T7 /app/media/T7XFER && \
     chown -R appuser:appgroup /app/static /app/media

@@ -6,8 +6,8 @@ from round6_support import DatabaseCase
 from app.models import (
     Album, AlbumMediaLink, DatasetItem, DuplicateGroup, DuplicateIgnore,
     DuplicateMedia, Event, EventMediaLink, ExifData, Face, Media,
-    MediaCurationStats, MediaTagLink, PersonMediaLink, PersonRelationship,
-    Scene, Tag, TrainingDataset, WatermarkCandidate, WatermarkHandle,
+    MediaCurationStats, MediaTagFeedback, MediaTagLink, PersonMediaLink, PersonRelationship,
+    Scene, Tag, TaggingFeature, TrainingDataset, WatermarkCandidate, WatermarkHandle,
 )
 from app.utils import delete_record
 
@@ -37,7 +37,12 @@ class MediaForeignKeyDeletionTests(DatabaseCase):
             PersonRelationship(person_a_id=first.id, person_b_id=second.id, last_media_id=media.id),
             Scene(media_id=media.id, start_time=0, end_time=1),
             WatermarkCandidate(media_id=media.id),
+            MediaTagFeedback(media_id=media.id, tag_id=tag.id, accepted=False),
+            TaggingFeature(media_id=media.id, recipe="r", source_mtime_ns=1, source_size=1, dimension=1, vectors=b"\x00"),
         ]
+        # A JPEG developed from this RAW keeps existing; only its link is cleared.
+        other.derived_from_id = media.id
+        self.session.add(other)
         self.session.add_all(refs)
         self.session.commit()
         handle = WatermarkHandle(text_normalized="learnedhandle", display_text="@learned.handle", source_candidate_id=refs[13].id)
@@ -50,7 +55,7 @@ class MediaForeignKeyDeletionTests(DatabaseCase):
             (refs[5], "media_id_a"), (refs[6], "media_id_b"),
             *[(row, "media_id") for row in refs[7:11]],
             (refs[11], "last_media_id"), (refs[12], "media_id"),
-            (refs[13], "media_id"),
+            (refs[13], "media_id"), (refs[14], "media_id"), (refs[15], "media_id"),
         ]}
         discovered = set()
         for (table,) in self.session.exec(text("SELECT name FROM sqlite_master WHERE type='table'")):
@@ -65,6 +70,9 @@ class MediaForeignKeyDeletionTests(DatabaseCase):
         self.assertEqual(self.session.exec(select(DatasetItem)).all(), [])
         self.assertEqual(self.session.exec(select(MediaCurationStats)).all(), [])
         self.assertEqual(self.session.exec(select(WatermarkCandidate)).all(), [])
+        self.assertEqual(self.session.exec(select(MediaTagFeedback)).all(), [])
+        self.assertEqual(self.session.exec(select(TaggingFeature)).all(), [])
+        self.assertIsNone(self.session.get(Media, other.id).derived_from_id)
         self.assertIsNone(self.session.get(WatermarkHandle, handle.id).source_candidate_id)
         self.assertIsNone(self.session.get(TrainingDataset, dataset.id).cover_media_id)
         self.assertEqual(self.session.exec(text("PRAGMA foreign_key_check")).all(), [])

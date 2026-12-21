@@ -56,6 +56,7 @@ from app.models import (
     Face,
     FaceAssignmentSource,
     Media,
+    MediaTagFeedback,
     MediaTagLink,
     Person,
     PersonMediaLink,
@@ -65,6 +66,7 @@ from app.models import (
     ProcessingTask,
     Scene,
     Tag,
+    TaggingFeature,
     TimelineEvent,
     WatermarkCandidate,
 )
@@ -1634,6 +1636,12 @@ def _delete_record_locked(media_id, session: Session, *, delete_original: bool =
         delete(PersonMediaLink).where(PersonMediaLink.media_id == media_id)
     )
     session.exec(delete(MediaTagLink).where(MediaTagLink.media_id == media_id))
+    session.exec(delete(MediaTagFeedback).where(MediaTagFeedback.media_id == media_id))
+    session.exec(delete(TaggingFeature).where(TaggingFeature.media_id == media_id))
+    # Derivatives (e.g. a JPEG developed from this RAW) outlive their original.
+    session.exec(
+        update(Media).where(Media.derived_from_id == media_id).values(derived_from_id=None)
+    )
     watermark_rows = session.exec(select(WatermarkCandidate).where(WatermarkCandidate.media_id == media_id)).all()
     for candidate in watermark_rows:
         for artifact in (candidate.mask_path, candidate.preview_path):

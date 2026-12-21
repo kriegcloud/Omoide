@@ -153,7 +153,7 @@ class TriageTests(unittest.TestCase):
 
     def test_migration_has_single_expected_head(self):
         script = ScriptDirectory.from_config(Config("alembic.ini"))
-        self.assertEqual(script.get_heads(), ["c9d0e1f20314"])
+        self.assertEqual(script.get_heads(), ["f0a1b2c3d4e5"])
 
 
 if __name__ == "__main__":

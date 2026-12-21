@@ -143,7 +143,7 @@ class CompositionTests(unittest.TestCase):
         config = Config(str(root / "alembic.ini"))
         config.set_main_option("script_location", str(root / "alembic"))
         heads = ScriptDirectory.from_config(config).get_heads()
-        self.assertEqual(heads, ["c9d0e1f20314"])
+        self.assertEqual(heads, ["f0a1b2c3d4e5"])
 
 
 if __name__ == "__main__":

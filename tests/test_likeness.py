@@ -233,7 +233,7 @@ class LikenessTests(unittest.TestCase):
 
     def test_migration_head_remains_single(self):
         script = ScriptDirectory.from_config(Config("alembic.ini"))
-        self.assertEqual(script.get_heads(), ["c9d0e1f20314"])
+        self.assertEqual(script.get_heads(), ["f0a1b2c3d4e5"])
 
 
 if __name__ == "__main__":

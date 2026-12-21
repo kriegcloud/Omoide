@@ -57,6 +57,16 @@ class ScanSettingsTests(unittest.TestCase):
         )
         self.assertNotIn("image_suffixes", config_data["scan"])
 
+    def test_raw_formats_extend_only_the_stock_image_suffix_list(self):
+        from app.config.schema import ScanSettings, _LEGACY_IMAGE_SUFFIXES
+
+        self.assertIn(".nef", ScanSettings().IMAGE_SUFFIXES)
+        persisted = ScanSettings(IMAGE_SUFFIXES=list(_LEGACY_IMAGE_SUFFIXES))
+        self.assertIn(".cr3", persisted.IMAGE_SUFFIXES)
+        self.assertEqual(persisted.IMAGE_SUFFIXES[:8], list(_LEGACY_IMAGE_SUFFIXES))
+        narrowed = ScanSettings(IMAGE_SUFFIXES=[".jpg", ".png"])
+        self.assertEqual(narrowed.IMAGE_SUFFIXES, [".jpg", ".png"])
+
     def test_empty_config_honors_uppercase_and_lowercase_env_fields(
         self,
     ) -> None:

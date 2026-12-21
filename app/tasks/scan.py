@@ -34,6 +34,7 @@ from .state import (
     record_task_failure,
     set_task_progress,
 )
+from app.xmp import import_sidecar, link_derivatives, sidecar_path, sync_sidecar
 
 __all__ = ["run_scan"]
 
@@ -156,11 +157,18 @@ def _walk_media_candidates(
     skip_thumbnails: bool,
     on_error: Callable[[OSError], None] | None = None,
     scope: ScanScope | None = None,
+    settled_before: float | None = None,
 ) -> Iterator[Path]:
     """Yield media files under ``media_dirs`` that the scan scope admits.
 
     Symlinks are never followed. With a scope, the walk starts at its include
     folders (or the root) and prunes excluded folders and name patterns.
+
+    Hidden directories are skipped: they hold app metadata (``.omoide``) or
+    sync-tool internals like Syncthing's ``.stversions``, whose old file
+    versions would otherwise be imported as duplicates. With
+    ``settled_before``, files modified after that time are skipped too, as
+    they may still be mid-transfer; the next scan picks them up.
     """
     scope = scope or ScanScope()
 
@@ -192,7 +200,7 @@ def _walk_media_candidates(
                     root_parts = ()
                 safe_dirs: list[str] = []
                 for dirname in dirs:
-                    if dirname == '.beep-originals':
+                    if dirname.startswith('.'):
                         continue
                     if scope.is_excluded((*root_parts, dirname)):
                         continue
@@ -234,6 +242,18 @@ def _walk_media_candidates(
                         continue
                     if _is_text_transport_stream_path(candidate):
                         continue
+                    if settled_before is not None:
+                        try:
+                            if candidate.stat().st_mtime > settled_before:
+                                logger.debug(
+                                    "Skipping %s: still being written.", candidate
+                                )
+                                continue
+                        except OSError as exc:
+                            logger.warning(
+                                "Skipping %s: unable to stat: %s", candidate, exc
+                            )
+                            continue
                     yield candidate
 
 
@@ -313,13 +333,40 @@ def run_scan(task_id: str) -> None:
                             Media.path,
                             Media.missing_since,
                             Media.missing_confirmed,
+                            Media.xmp_state,
                         ).where(Media.path >= lo, Media.path < hi)
                     ).all()
-                    for media_id, p, missing_since, missing_confirmed in rows:
+                    for media_id, p, missing_since, missing_confirmed, xmp_state in rows:
                         path_key = _scan_path_key(p)
                         existing_paths.add(path_key)
                         if missing_since is not None or missing_confirmed:
                             missing_candidates[path_key] = media_id
+                        if not settings.general.write_xmp_sidecars:
+                            try:
+                                sidecar = sidecar_path(p)
+                                state = xmp_state or {}
+                                if not sidecar.is_file() or (
+                                    state.get("stamp") == str(sidecar.stat().st_mtime_ns)
+                                    and state.get("path") == str(sidecar)
+                                ):
+                                    continue
+                            except OSError as exc:
+                                logger.warning("Cannot stat XMP for %s: %s", p, exc)
+                                continue
+                        media = sess.get(Media, media_id)
+                        import_ok = True
+                        try:
+                            with sess.begin_nested():
+                                import_sidecar(sess, media)
+                        except Exception as exc:
+                            import_ok = False
+                            logger.warning("Cannot import XMP for %s: %s", p, exc)
+                        try:
+                            with sess.begin_nested():
+                                if import_ok and Path(media.path).is_file():
+                                    sync_sidecar(sess, media)
+                        except Exception as exc:
+                            logger.warning("Cannot export XMP for %s: %s", p, exc)
                 except Exception:
                     pass
         except Exception:
@@ -344,6 +391,7 @@ def run_scan(task_id: str) -> None:
             skip_thumbnails=settings.scan.skip_thumbnails_on_scan,
             on_error=on_unreadable_dir,
             scope=ScanScope.from_settings(settings.scan),
+            settled_before=time.time() - settings.scan.file_settle_seconds,
         ):
             spath = os.fspath(path)
             path_key = _scan_path_key(spath)
@@ -387,6 +435,7 @@ def run_scan(task_id: str) -> None:
 
     if not new_files:
         with Session(db.engine) as sess:
+            link_derivatives(sess)
             task = sess.get(ProcessingTask, task_id)
             persist_counts(task)
             safe_commit(sess)
@@ -507,6 +556,12 @@ def run_scan(task_id: str) -> None:
                         try:
                             with sess.begin_nested():
                                 sess.add(media_obj)
+                                sess.flush()
+                                try:
+                                    with sess.begin_nested():
+                                        import_sidecar(sess, media_obj)
+                                except Exception as exc:
+                                    logger.warning("Cannot import XMP for %s: %s", filepath, exc)
                         except IntegrityError as exc:
                             if thumb_img is not None:
                                 thumb_img.close()
@@ -554,6 +609,7 @@ def run_scan(task_id: str) -> None:
                     safe_commit(sess)
 
             sess.refresh(task)
+            link_derivatives(sess)
             task.processed = processed
             persist_counts(task)
             sess.add(task)

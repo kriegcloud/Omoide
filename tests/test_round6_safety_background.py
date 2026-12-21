@@ -298,6 +298,7 @@ class BackgroundSafetyTests(unittest.TestCase):
 
     def scan_setup(self):
         self.enterContext(patch.object(type(settings.general), "resolved_media_dirs", return_value=[(self.root, False)]))
+        self.enterContext(patch.object(settings.scan, "file_settle_seconds", 0))
         self.enterContext(patch.object(scan, "generate_thumbnail", return_value=("thumb.jpg", None)))
 
     def test_scan_skips_normalized_blacklist_during_discovery(self):
