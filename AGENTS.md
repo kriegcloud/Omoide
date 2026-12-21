@@ -33,7 +33,7 @@ cd frontend && npx eslint src --ext .ts,.tsx          # baseline 0 problems; add
 node --test-isolation=none --test frontend/tests/*.test.cjs   # 579 node tests
 (cd frontend && npm test)                             # 3 upstream tagging tests (esbuild + node:test)
 for f in frontend/src/hotkeys/tests/*.test.cjs; do node "$f" || break; done   # 87 node tests
-LD_LIBRARY_PATH=~/.local/share/omoide-portal/rocm-libs/hipsparselt-7.2.4-1.1/opt/rocm/lib:/opt/rocm/lib \
+LD_LIBRARY_PATH=~/.local/share/omoide-portal/rocm-libs/rocm-7.2.4/opt/rocm/lib \
   ~/.cache/omoide/vision/venv-rocm72/bin/python -m unittest discover -s vendor/omoide-vision/tests   # 15
 ```
 
@@ -42,6 +42,14 @@ then fix; a claim that does not reproduce is reported as such, never patched bli
 
 Tests, build and lint are necessary, not sufficient. UI and API changes get proven
 in the real browser against the running container before they count as done.
+
+## GPU runtime
+
+The ML and vision venvs run torch 2.9.1+rocm7.2.0, which loads ROCm from
+`~/.local/share/omoide-portal/rocm-libs/rocm-7.2.4` and never from `/opt/rocm`
+(system ROCm 10.x breaks it: `undefined symbol: rsmi_init`). Rebuild that
+directory with `packaging/install-rocm-runtime-pin.sh`; check it with `--check`.
+Never add `/opt/rocm/lib` back to these library paths.
 
 ## Upstream
 

@@ -6,7 +6,7 @@ readonly PROJECT_DIR="/home/elpresidank/YeeBois/workstation-apps/Omoide"
 readonly PORTAL_URL="http://127.0.0.1:8123"
 readonly DOCKER_HOST_URI="unix:///var/run/docker.sock"
 readonly T7_MOUNT="/run/media/elpresidank/T7"
-readonly T7_UUID="2AB6-8C1B"
+readonly T7_UUID="EADF-E84D"
 readonly T7XFER_MOUNT="/run/media/elpresidank/T7XFER"
 readonly T7XFER_UUID="6BD8-CAAD"
 readonly BACKUP_SERVICE="omoide-portal-backup.service"
@@ -15,7 +15,7 @@ readonly ML_SOCKET="/home/elpresidank/.local/share/omoide-portal/run/omoide-ml.s
 readonly COMFY_BRIDGE_SERVICE="omoide-comfy-bridge.service"
 readonly COMFY_BRIDGE_SOCKET="/home/elpresidank/.local/share/omoide-portal/run/omoide-comfy.sock"
 readonly ML_PYTHON="/home/elpresidank/.cache/omoide/photo-face/venv-rocm72/bin/python"
-readonly ML_LIBRARY_PATH="/home/elpresidank/.local/share/omoide-portal/rocm-libs/hipsparselt-7.2.4-1.1/opt/rocm/lib:/opt/rocm/lib"
+readonly ML_LIBRARY_PATH="/home/elpresidank/.local/share/omoide-portal/rocm-libs/rocm-7.2.4/opt/rocm/lib"
 
 show_error() {
   local message="$1"

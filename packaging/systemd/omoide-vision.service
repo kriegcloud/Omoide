@@ -12,7 +12,7 @@ Environment=PYTHONPATH=/home/elpresidank/YeeBois/workstation-apps/Omoide/vendor/
 Environment=HIP_VISIBLE_DEVICES=1
 Environment=MIOPEN_FIND_MODE=FAST
 Environment=HF_HUB_OFFLINE=1
-Environment=LD_LIBRARY_PATH=/home/elpresidank/.local/share/omoide-portal/rocm-libs/hipsparselt-7.2.4-1.1/opt/rocm/lib:/opt/rocm/lib
+Environment=LD_LIBRARY_PATH=/home/elpresidank/.local/share/omoide-portal/rocm-libs/rocm-7.2.4/opt/rocm/lib
 Environment=HF_HOME=/home/elpresidank/.cache/omoide/vision/hf
 Environment=TORCH_HOME=/home/elpresidank/.cache/omoide/vision/torch
 ExecStart=/home/elpresidank/.cache/omoide/vision/venv-rocm72/bin/python -m omoide_vision.service --socket /home/elpresidank/.local/share/omoide-portal/run/omoide-vision.sock --device 0 --batch-size 16
