@@ -9,7 +9,7 @@ Type=simple
 WorkingDirectory=/home/elpresidank/YeeBois/workstation-apps/Omoide
 Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStartPre=/usr/bin/mkdir -p /home/elpresidank/.local/share/omoide-portal/run
-ExecStartPre=/usr/bin/mkdir -p /home/elpresidank/ai/ComfyUI/input/omoide
+ExecStartPre=+/usr/bin/mkdir -p /home/elpresidank/ai/ComfyUI/input/omoide
 ExecStart=/home/elpresidank/YeeBois/workstation-apps/Omoide/packaging/omoide-comfy-bridge-launcher --serve
 Restart=on-failure
 RestartSec=5s
