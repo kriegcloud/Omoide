@@ -34,7 +34,7 @@
     },
     "omoide-upscale-seedvr2-v1": {
       "workflow_path": "/home/elpresidank/ai/workflows/comfy/omoide-upscale-seedvr2-v1/workflow.api.json",
-      "workflow_sha256": "c42526b1549c4449e1e6988cfdaf543164f54cec84e4a5a580639000a4b62268",
+      "workflow_sha256": "e119d7ad8320970f8fffb6fe9e00f10364d26100e51f3f6e0e40e22a6a3cd5b1",
       "image_node_id": "1",
       "image_node_class": "LoadImage",
       "image_input": "image",

@@ -25,7 +25,7 @@ followed by a 0.5x Lanczos resize. It remains the default upscale profile.
 
 Generative restoration with SeedVR2 7B Sharp FP16. The API graph is copied
 byte-for-byte from the validated `seedvr2-restore-upscale` reference packet:
-SHA-256 `c42526b1549c4449e1e6988cfdaf543164f54cec84e4a5a580639000a4b62268`.
+SHA-256 `e119d7ad8320970f8fffb6fe9e00f10364d26100e51f3f6e0e40e22a6a3cd5b1`.
 The packet records validation on 2026-08-25 with ComfyUI v0.33.4, a 1024-square
 source producing a 2048-square output on one non-display R9700. This historical
 proof does not validate the bridge deployment or a 4x run. The bridge retains

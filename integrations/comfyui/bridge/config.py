@@ -156,7 +156,7 @@ PROFILE_BINDINGS: Mapping[str, ProfileBinding] = MappingProxyType(
             workflow_path=Path(
                 "/home/elpresidank/ai/workflows/comfy/omoide-upscale-seedvr2-v1/workflow.api.json"
             ),
-            workflow_sha256="c42526b1549c4449e1e6988cfdaf543164f54cec84e4a5a580639000a4b62268",
+            workflow_sha256="e119d7ad8320970f8fffb6fe9e00f10364d26100e51f3f6e0e40e22a6a3cd5b1",
             image_node_id="1",
             image_node_class="LoadImage",
             image_input="image",
@@ -176,12 +176,12 @@ PROFILE_BINDINGS: Mapping[str, ProfileBinding] = MappingProxyType(
                 ("10", "VAEDecodeTiled"), ("11", "SeedVR2PostProcessing"), ("12", "SaveImage"),
             ),
             required_combo_values=(
-                ("UNETLoader", "unet_name", "seedvr2_7b_sharp_fp16.safetensors"),
+                ("UNETLoader", "unet_name", "SeedVR2/seedvr2_7b_sharp_fp16.safetensors"),
                 ("VAELoader", "vae_name", "seedvr2_ema_vae_fp16.safetensors"),
             ),
             artifacts=(
                 ArtifactBinding(
-                    path=Path("/home/elpresidank/ai/ComfyUI/models/diffusion_models/seedvr2_7b_sharp_fp16.safetensors"),
+                    path=Path("/home/elpresidank/ai/ComfyUI/models/diffusion_models/SeedVR2/seedvr2_7b_sharp_fp16.safetensors"),
                     bytes_expected=16_480_583_960,
                     sha256="70823bca54b9c24eeb56e1c452697c7c2a430867e58db0e376c6e260f3a4489d",
                     name="seedvr2_7b_sharp_fp16.safetensors",
